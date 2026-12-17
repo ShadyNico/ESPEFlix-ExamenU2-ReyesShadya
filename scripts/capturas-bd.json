@@ -1,0 +1,49 @@
+[
+  {
+    "name": "01_docker_servicios",
+    "title": "Servicios de la solución (Docker Compose)",
+    "cmd": "docker compose ps --format 'table {{.Name}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}'"
+  },
+  {
+    "name": "02_bd_importacion_conteos",
+    "title": "NetflixDB importada en PostgreSQL 16",
+    "cmd": "docker exec espeflix-postgres psql -U espeflix -d netflixdb -c \"SELECT version();\" -c \"SELECT 'movie' AS tabla, count(*) FROM movie UNION ALL SELECT 'tv_show', count(*) FROM tv_show UNION ALL SELECT 'season', count(*) FROM season UNION ALL SELECT 'view_summary', count(*) FROM view_summary;\"",
+    "display": "docker exec espeflix-postgres psql -U espeflix -d netflixdb -c \"SELECT version();\" -c \"SELECT tabla, count(*) ...\""
+  },
+  {
+    "name": "03_bd_tablas_y_relaciones",
+    "title": "Tablas y claves foráneas (originales + migraciones)",
+    "cmd": "docker exec espeflix-postgres psql -U espeflix -d netflixdb -c \"\\dt\" -c \"SELECT conrelid::regclass AS tabla, conname AS restriccion, pg_get_constraintdef(oid) AS definicion FROM pg_constraint WHERE contype IN ('f','c') AND connamespace='public'::regnamespace ORDER BY 1,2;\"",
+    "display": "docker exec espeflix-postgres psql -U espeflix -d netflixdb -c \"\\dt\" -c \"SELECT ... FROM pg_constraint ...\""
+  },
+  {
+    "name": "04_bd_migracion_columnas",
+    "title": "Columnas de eliminación lógica e índices únicos parciales (migración 002)",
+    "cmd": "docker exec espeflix-postgres psql -U espeflix -d netflixdb -c \"SELECT table_name, column_name, data_type FROM information_schema.columns WHERE column_name IN ('deleted_date','deleted_by') ORDER BY 1,2;\" -c \"SELECT indexname, indexdef FROM pg_indexes WHERE indexname LIKE 'ux_%';\" -c \"SELECT r.code, r.name, string_agg(rp.permission_code, ', ' ORDER BY rp.permission_code) AS permisos FROM app_role r JOIN role_permission rp ON rp.role_code=r.code GROUP BY 1,2;\"",
+    "display": "docker exec espeflix-postgres psql -U espeflix -d netflixdb -c \"... information_schema.columns ...\" -c \"... pg_indexes ...\" -c \"... app_role / role_permission ...\""
+  },
+  {
+    "name": "56_bd_persistencia_crud",
+    "title": "Persistencia de los CRUD (registros creados, modificados y eliminados lógicamente)",
+    "cmd": "docker exec espeflix-postgres psql -U espeflix -d netflixdb -c \"SELECT id, title, runtime, deleted_date IS NOT NULL AS eliminada, deleted_by FROM movie WHERE id > 12226 ORDER BY id;\" -c \"SELECT id, title, deleted_date IS NOT NULL AS eliminada FROM tv_show WHERE id > 4875 ORDER BY id;\" -c \"SELECT id, tv_show_id, season_number, title, runtime, deleted_date IS NOT NULL AS eliminada FROM season WHERE id > 8900 ORDER BY id;\"",
+    "display": "docker exec espeflix-postgres psql -U espeflix -d netflixdb -c \"SELECT ... FROM movie WHERE id > 12226\" -c \"... tv_show ...\" -c \"... season ...\""
+  },
+  {
+    "name": "57_bd_verificacion_rollback",
+    "title": "Verificación del ROLLBACK: las series de transacciones fallidas no existen",
+    "cmd": "docker exec espeflix-postgres psql -U espeflix -d netflixdb -c \"SELECT s.id, s.title, count(se.id) AS temporadas FROM tv_show s LEFT JOIN season se ON se.tv_show_id = s.id WHERE s.title LIKE '%TX%' GROUP BY s.id ORDER BY s.id;\" -c \"SELECT count(*) AS series_fallidas_persistidas FROM tv_show WHERE title LIKE '%FALLO%' OR title LIKE '%Fallida%' OR title LIKE '%DUP%' OR title LIKE '%Duplicada%';\"",
+    "display": "docker exec espeflix-postgres psql -U espeflix -d netflixdb -c \"SELECT ... WHERE s.title LIKE '%TX%'\" -c \"SELECT count(*) ... fallidas\""
+  },
+  {
+    "name": "58_bd_integridad_view_summary",
+    "title": "Integridad referencial: DELETE físico rechazado; el historial de view_summary se conserva",
+    "cmd": "docker exec espeflix-postgres psql -U espeflix -d netflixdb -c \"DELETE FROM movie WHERE id = (SELECT movie_id FROM view_summary WHERE movie_id IS NOT NULL LIMIT 1);\" -c \"SELECT count(*) AS view_summary_huerfanos FROM view_summary v LEFT JOIN movie m ON m.id = v.movie_id LEFT JOIN season s ON s.id = v.season_id WHERE m.id IS NULL AND s.id IS NULL;\"",
+    "display": "docker exec espeflix-postgres psql -U espeflix -d netflixdb -c \"DELETE FROM movie WHERE id = <película con view_summary>\" -c \"SELECT count(*) ... huérfanos\"",
+    "shell": "cmd"
+  },
+  {
+    "name": "59_bd_auditoria",
+    "title": "Tabla audit_log escrita dentro de cada transacción",
+    "cmd": "docker exec espeflix-postgres psql -U espeflix -d netflixdb -c \"SELECT id, to_char(occurred_at,'HH24:MI:SS') AS hora, action, entity, entity_id, left(request_id,8) AS req FROM audit_log ORDER BY id;\""
+  }
+]

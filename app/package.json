@@ -1,0 +1,24 @@
+{
+  "name": "espeflix-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ESPEFlix - plataforma de streaming sobre NetflixDB con Auth0, JWT, ACID, SOLID, Proxy/Observer y observabilidad con Grafana Loki",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch --env-file=../.env src/server.js"
+  },
+  "dependencies": {
+    "connect-pg-simple": "^10.0.0",
+    "express": "^5.1.0",
+    "express-session": "^1.18.1",
+    "jose": "^6.0.11",
+    "pg": "^8.16.0",
+    "pino": "^9.7.0",
+    "pino-loki": "^2.6.0"
+  }
+}

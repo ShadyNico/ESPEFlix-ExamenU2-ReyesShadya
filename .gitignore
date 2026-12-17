@@ -1,0 +1,6 @@
+.env
+node_modules/
+scripts/.pw-profile/
+scripts/capturas/
+*.log
+.DS_Store

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ESPEFlix</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23141414'/%3E%3Ctext x='16' y='24' font-size='22' font-family='Arial Black,Arial' font-weight='900' text-anchor='middle' fill='%23e50914'%3EE%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar" id="topbar">
+    <a class="brand" href="#/">ESPE<span>FLIX</span></a>
+    <nav class="mainnav" id="mainnav" hidden>
+      <a href="#/" data-route="home">Inicio</a>
+      <a href="#/peliculas" data-route="peliculas">Películas</a>
+      <a href="#/series" data-route="series">Series</a>
+      <a href="#/estadisticas" data-route="estadisticas">Estadísticas</a>
+      <a href="#/admin" data-route="admin" id="nav-admin" hidden>Administración</a>
+      <a href="#/seguridad" data-route="seguridad">Seguridad y JWT</a>
+    </nav>
+    <div class="topbar-right" id="topbar-right">
+      <form class="search" id="search-form" hidden>
+        <input id="search-input" type="search" placeholder="Buscar por título…" autocomplete="off" maxlength="100" />
+      </form>
+      <div class="userbox" id="userbox" hidden>
+        <img id="user-pic" alt="" referrerpolicy="no-referrer" />
+        <div class="userinfo"><strong id="user-name"></strong><span class="role" id="user-role"></span></div>
+        <a class="btn btn-ghost" href="/auth/logout" id="logout">Cerrar sesión</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="view" class="view"></main>
+
+  <div class="modal" id="modal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <button class="modal-x" data-close aria-label="Cerrar">✕</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts"></div>
+  <footer class="footer">ESPEFlix · Examen práctico U2 Aplicaciones Distribuidas · Datos: NetflixDB (view_summary)</footer>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+name: espeflix
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: espeflix-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-netflixdb}
+      POSTGRES_USER: ${POSTGRES_USER:-espeflix}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD en .env}
+      TZ: America/Guayaquil
+      PGTZ: America/Guayaquil
+    ports:
+      - "${POSTGRES_HOST_PORT:-5435}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Se ejecutan en orden alfabético SOLO en el primer arranque (volumen vacío)
+      - ./db/init/01_netflixdb.sql:/docker-entrypoint-initdb.d/01_netflixdb.sql:ro
+      - ./db/migrations/001_usuarios_roles_auditoria.sql:/docker-entrypoint-initdb.d/02_migracion_001.sql:ro
+      - ./db/migrations/002_eliminacion_logica_y_restricciones.sql:/docker-entrypoint-initdb.d/03_migracion_002.sql:ro
+      - ./db/migrations/003_sesiones.sql:/docker-entrypoint-initdb.d/04_migracion_003.sql:ro
+      - ./db/migrations:/migrations:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
+  loki:
+    image: grafana/loki:3.5.3
+    container_name: espeflix-loki
+    command: -config.file=/etc/loki/loki-config.yaml
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./observability/loki-config.yaml:/etc/loki/loki-config.yaml:ro
+      - lokidata:/loki
+
+  grafana:
+    image: grafana/grafana:12.1.1
+    container_name: espeflix-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Defina GRAFANA_ADMIN_PASSWORD en .env}
+      GF_USERS_DEFAULT_THEME: dark
+      GF_DATE_FORMATS_DEFAULT_TIMEZONE: America/Guayaquil
+    ports:
+      - "3001:3000"
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafanadata:/var/lib/grafana
+    depends_on:
+      - loki
+
+  app:
+    build: ./app
+    container_name: espeflix-app
+    env_file: .env
+    environment:
+      PORT: 3000
+      PGHOST: postgres
+      PGPORT: 5432
+      PGDATABASE: ${POSTGRES_DB:-netflixdb}
+      PGUSER: ${POSTGRES_USER:-espeflix}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      LOKI_URL: http://loki:3100
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      loki:
+        condition: service_started
+
+volumes:
+  pgdata:
+  lokidata:
+  grafanadata:
